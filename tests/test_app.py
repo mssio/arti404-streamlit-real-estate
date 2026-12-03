@@ -41,3 +41,15 @@ def test_missing_hero_image_shows_placeholder():
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
     assert not at.exception
     assert at.info
+
+
+def test_unit_toggle_switches_to_square_meters():
+    at = AppTest.from_file(APP_PATH, default_timeout=10).run()
+    assert at.metric[1].label == "Price per sq ft"
+    price_sqft = float(at.metric[0].value.replace("$", "").replace(",", ""))
+
+    at.toggle(key="use_sqm").set_value(True).run()
+    assert not at.exception
+    assert at.metric[1].label == "Price per m²"
+    price_sqm = float(at.metric[0].value.replace("$", "").replace(",", ""))
+    assert abs(price_sqm - price_sqft) / price_sqft < 0.05

@@ -11,6 +11,8 @@ from src.model import (
     get_model_summary,
     load_raw_artifact,
     predict_price,
+    sqft_to_sqm,
+    sqm_to_sqft,
 )
 
 
@@ -84,3 +86,8 @@ def test_model_summary_and_demo_presets():
 def test_find_hero_image_finds_existing_asset_and_handles_missing_dir(tmp_path: Path):
     assert find_hero_image() is not None
     assert find_hero_image(tmp_path) is None
+
+
+def test_area_unit_conversions_round_trip():
+    assert math.isclose(sqft_to_sqm(1000.0), 92.90304, rel_tol=1e-5)
+    assert math.isclose(sqm_to_sqft(sqft_to_sqm(2150.0)), 2150.0, rel_tol=1e-9)

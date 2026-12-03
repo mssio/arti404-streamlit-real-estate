@@ -12,6 +12,17 @@ MODEL_PATH = Path("models/real_estate_model.joblib")
 HERO_IMAGE_STEM = "hero_seattle_home"
 HERO_IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
 OTHER_ZIP_LABEL = "Other / unlisted zip code"
+SQM_PER_SQFT = 0.09290304
+
+
+def sqft_to_sqm(sqft: float) -> float:
+    """Convert square feet to square meters."""
+    return sqft * SQM_PER_SQFT
+
+
+def sqm_to_sqft(sqm: float) -> float:
+    """Convert square meters to square feet."""
+    return sqm / SQM_PER_SQFT
 
 
 @dataclass(frozen=True)
