@@ -10,7 +10,7 @@ ABOUT_MD = f"""
 Estimates residential home sale prices in Seattle with a trained **XGBoost**
 regression model, alongside the full exploratory analysis notebook.
 
-ARTI404 final activity · [Source code]({REPO_URL})
+Powered by mss.io · [Source code]({REPO_URL})
 """
 
 st.set_page_config(
@@ -51,6 +51,12 @@ pages = [
         help="Open the source code repository on GitHub in a new tab.",
     ),
 ]
+
+is_dark_mode = st.context.theme.type == "dark"
+st.logo(
+    "assets/logo_dark.png" if is_dark_mode else "assets/logo_light.png",
+    size="large",
+)
 
 page = st.navigation(pages, position="top")
 page.run()
