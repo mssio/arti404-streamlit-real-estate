@@ -6,18 +6,26 @@ from src.model import (
     OTHER_ZIP_LABEL,
     PresetHome,
     find_hero_image,
+    format_price_short,
     get_demo_presets,
     get_model_summary,
+    load_price_intervals,
     load_raw_artifact,
+    matching_preset_index,
     predict_price,
+    price_range,
+    round_to_nearest,
     sqft_to_sqm,
-    sqm_to_sqft,
+    zip_label,
 )
-
-SIZE_BOUNDS_SQFT = (300, 15000, 50)
-SIZE_BOUNDS_SQM = (25, 1400, 5)
-LOT_BOUNDS_SQFT = (500, 200000, 100)
-LOT_BOUNDS_SQM = (45, 18600, 10)
+from src.units import (
+    LOT_FIELD,
+    SIZE_FIELD,
+    AreaField,
+    commit_display,
+    sync_display,
+    widget_key,
+)
 
 
 @st.cache_resource(max_entries=1)
@@ -25,74 +33,96 @@ def get_model_artifact() -> dict[str, Any]:
     return load_raw_artifact()
 
 
-def _clamp(value: float, bounds: tuple[int, int, int]) -> int:
-    lo, hi, _ = bounds
-    return max(lo, min(hi, int(round(value))))
+@st.cache_resource(max_entries=1)
+def get_price_intervals() -> dict[str, Any] | None:
+    return load_price_intervals()
+
+
+@st.cache_data(show_spinner=False, max_entries=1000)
+def cached_predict(
+    beds: int, baths: float, size_sqft: int, lot_sqft: int | None, zip_code: str
+) -> float:
+    return predict_price(
+        get_model_artifact(),
+        beds=beds,
+        baths=baths,
+        size=float(size_sqft),
+        lot_size=None if lot_sqft is None else float(lot_sqft),
+        zip_code=zip_code,
+    )
 
 
 def apply_preset(preset: PresetHome) -> None:
-    use_sqm = bool(st.session_state.get("use_sqm", False))
     st.session_state["zip_code"] = preset.zip_code
     st.session_state["beds"] = preset.beds
     st.session_state["baths"] = preset.baths
-    if use_sqm:
-        st.session_state["size"] = _clamp(sqft_to_sqm(preset.size), SIZE_BOUNDS_SQM)
-    else:
-        st.session_state["size"] = preset.size
+    st.session_state["size_sqft"] = preset.size
     st.session_state["lot_size_unknown"] = preset.lot_size is None
     if preset.lot_size is not None:
-        if use_sqm:
-            st.session_state["lot_size"] = _clamp(
-                sqft_to_sqm(preset.lot_size), LOT_BOUNDS_SQM
-            )
-        else:
-            st.session_state["lot_size"] = preset.lot_size
-
-
-def convert_area_units() -> None:
-    use_sqm = bool(st.session_state.get("use_sqm", False))
-    current_size = float(st.session_state.get("size", 2150))
-    current_lot = float(st.session_state.get("lot_size", 5400))
-    if use_sqm:
-        st.session_state["size"] = _clamp(sqft_to_sqm(current_size), SIZE_BOUNDS_SQM)
-        st.session_state["lot_size"] = _clamp(sqft_to_sqm(current_lot), LOT_BOUNDS_SQM)
-    else:
-        st.session_state["size"] = _clamp(sqm_to_sqft(current_size), SIZE_BOUNDS_SQFT)
-        st.session_state["lot_size"] = _clamp(sqm_to_sqft(current_lot), LOT_BOUNDS_SQFT)
+        st.session_state["lot_sqft"] = preset.lot_size
 
 
 artifact = get_model_artifact()
+intervals = get_price_intervals()
+summary = get_model_summary(artifact)
 common_zips: list[str] = sorted(str(z) for z in artifact["common_zips"])
 zip_options = [*common_zips, OTHER_ZIP_LABEL]
 presets = get_demo_presets(common_zips)
 default_preset = presets[1]
 median_lot_sqft = int(round(float(artifact["median_lot"])))
 
-if "use_sqm" not in st.session_state:
-    st.session_state["use_sqm"] = False
-if "zip_code" not in st.session_state:
-    st.session_state["zip_code"] = default_preset.zip_code
-if "beds" not in st.session_state:
-    st.session_state["beds"] = default_preset.beds
-if "baths" not in st.session_state:
-    st.session_state["baths"] = default_preset.baths
-if "size" not in st.session_state:
-    st.session_state["size"] = default_preset.size
-if "lot_size_unknown" not in st.session_state:
-    st.session_state["lot_size_unknown"] = False
-if "lot_size" not in st.session_state:
-    st.session_state["lot_size"] = default_preset.lot_size or median_lot_sqft
+# One place for state. Living area and lot size are stored in sq ft only;
+# the number inputs just display them in the selected unit. The other inputs
+# use persist_state="session" so a trip to the notebook page keeps them in
+# step with the stored sizes.
+st.session_state.setdefault("use_sqm", False)
+st.session_state.setdefault("zip_code", default_preset.zip_code)
+st.session_state.setdefault("beds", default_preset.beds)
+st.session_state.setdefault("baths", default_preset.baths)
+st.session_state.setdefault("size_sqft", default_preset.size)
+st.session_state.setdefault("lot_size_unknown", False)
+st.session_state.setdefault("lot_sqft", default_preset.lot_size or median_lot_sqft)
+
+# Keep the result above the fold: a short, cropped hero, and on narrow
+# screens a price bar that stays under the top nav while the form scrolls.
+st.html(
+    """
+    <style>
+    .st-key-hero img { height: 200px; width: 100%; object-fit: cover; }
+    /* The keyed container's own wrapper is only as tall as the bar, so the
+       wrapper (a child of the tall fragment block) is what sticks. */
+    :has(> .st-key-mobile_price_bar) { display: none; }
+    @media (max-width: 640px) {
+      :has(> .st-key-mobile_price_bar) {
+        display: flex;
+        position: sticky;
+        top: 3.75rem;
+        z-index: 10;
+      }
+      .st-key-mobile_price_bar {
+        padding: 0.5rem 0.75rem;
+        /* Theme colours from .streamlit/config.toml; light-dark() follows
+           the app's color-scheme, including the in-app theme switch. */
+        background-color: light-dark(#FFFFFF, #09090B);
+        border: 1px solid light-dark(#E4E4E7, #27272A);
+        border-radius: 6px;
+      }
+    }
+    </style>
+    """
+)
 
 hero_path = find_hero_image()
 if hero_path is not None:
-    st.image(
-        hero_path,
-        width="stretch",
-        alt=(
-            "Modern Pacific Northwest cedar and glass home surrounded by evergreens "
-            "overlooking Puget Sound and Mount Rainier at golden hour"
-        ),
-    )
+    with st.container(key="hero"):
+        st.image(
+            hero_path,
+            width="stretch",
+            alt=(
+                "Modern Pacific Northwest cedar and glass home surrounded by evergreens "
+                "overlooking Puget Sound and Mount Rainier at golden hour"
+            ),
+        )
 else:
     st.info(
         "Place your banner image at `assets/hero_seattle_home.png` to display it here.",
@@ -105,159 +135,189 @@ st.caption(
     "Estimate residential sale prices using the XGBoost regression model trained on Seattle listings."
 )
 
-st.markdown("**Quick demo presets**")
-with st.container(horizontal=True):
-    for idx, preset in enumerate(presets):
-        st.button(
-            preset.label,
-            key=f"preset_{idx}",
-            icon=":material/home:",
-            help=preset.description,
-            on_click=apply_preset,
-            args=(preset,),
-        )
 
-left_col, right_col = st.columns([1.15, 1], gap="large")
+def area_input(
+    label: str, state_key: str, field: AreaField, metric: bool, **kwargs: Any
+) -> None:
+    lo, hi, step = field.bounds(metric)
+    st.number_input(
+        label,
+        min_value=lo,
+        max_value=hi,
+        step=step,
+        key=widget_key(state_key, metric),
+        on_change=commit_display,
+        args=(st.session_state, state_key, field, metric),
+        **kwargs,
+    )
 
-with left_col:
-    with st.container(border=True):
-        header_col, unit_col = st.columns([1.4, 1], vertical_alignment="bottom")
-        with header_col:
-            st.subheader("Property details")
-        with unit_col:
-            use_sqm = st.toggle(
-                "Use square meters (m²)",
-                key="use_sqm",
-                on_change=convert_area_units,
-            )
 
-        unit_label = "m²" if use_sqm else "sq ft"
-        size_min, size_max, size_step = SIZE_BOUNDS_SQM if use_sqm else SIZE_BOUNDS_SQFT
-        lot_min, lot_max, lot_step = LOT_BOUNDS_SQM if use_sqm else LOT_BOUNDS_SQFT
-        median_lot_display = (
-            int(round(sqft_to_sqm(median_lot_sqft))) if use_sqm else median_lot_sqft
-        )
+@st.fragment
+def predictor_section() -> None:
+    # Filled after the prediction; CSS shows it only on narrow screens.
+    mobile_bar = st.container(key="mobile_price_bar")
 
-        zip_code = st.selectbox(
-            "Seattle zip code",
-            options=zip_options,
-            key="zip_code",
-            help=(
-                "Zip codes with at least 10 training listings are modeled individually; "
-                "all others map to the notebook's Rare category."
-            ),
-        )
+    state = st.session_state
+    selected = matching_preset_index(
+        presets,
+        zip_code=state["zip_code"],
+        beds=state["beds"],
+        baths=state["baths"],
+        size_sqft=state["size_sqft"],
+        lot_sqft=state["lot_sqft"],
+        lot_unknown=state["lot_size_unknown"],
+    )
 
-        beds_col, baths_col = st.columns(2)
-        with beds_col:
-            beds = st.number_input(
-                "Bedrooms",
-                min_value=1,
-                max_value=10,
-                step=1,
-                key="beds",
-            )
-        with baths_col:
-            baths = st.number_input(
-                "Bathrooms",
-                min_value=0.5,
-                max_value=10.0,
-                step=0.5,
-                format="%.1f",
-                key="baths",
-            )
-
-        size_display = st.number_input(
-            f"Living area ({unit_label})",
-            min_value=size_min,
-            max_value=size_max,
-            step=size_step,
-            key="size",
-        )
-
-        lot_size_unknown = st.checkbox(
-            f"Lot size unknown (impute training median: {median_lot_display:,} {unit_label})",
-            key="lot_size_unknown",
-        )
-
-        lot_size_display = st.number_input(
-            f"Lot size ({unit_label})",
-            min_value=lot_min,
-            max_value=lot_max,
-            step=lot_step,
-            key="lot_size",
-            disabled=lot_size_unknown,
-        )
-
-size_sqft = sqm_to_sqft(float(size_display)) if use_sqm else float(size_display)
-effective_lot_sqft: float | None = (
-    None
-    if lot_size_unknown
-    else (sqm_to_sqft(float(lot_size_display)) if use_sqm else float(lot_size_display))
-)
-predicted_price = predict_price(
-    artifact,
-    beds=int(beds),
-    baths=float(baths),
-    size=size_sqft,
-    lot_size=effective_lot_sqft,
-    zip_code=str(zip_code),
-)
-price_per_unit = predicted_price / float(size_display)
-summary = get_model_summary(artifact)
-
-with right_col:
-    with st.container(border=True):
-        st.subheader("Estimated market value")
-
-        metric_col_1, metric_col_2 = st.columns(2)
-        with metric_col_1:
-            st.metric("Predicted price", f"${predicted_price:,.0f}")
-        with metric_col_2:
-            st.metric(f"Price per {unit_label}", f"${price_per_unit:,.0f}")
-
-        lot_label = (
-            f"median imputed ({median_lot_display:,} {unit_label})"
-            if lot_size_unknown
-            else f"{int(lot_size_display):,} {unit_label} lot"
-        )
-        zip_label = (
-            "Rare / unlisted zip" if zip_code == OTHER_ZIP_LABEL else f"ZIP {zip_code}"
-        )
-        st.caption(
-            f"{zip_label} · {int(beds)} bd · {baths:.1f} ba · "
-            f"{int(size_display):,} {unit_label} · {lot_label}"
-        )
-
-        st.divider()
-
-        st.markdown("**Model summary**")
-        summary_parts = [f"Model: **{summary.model_name}**"]
-        if summary.r2 is not None:
-            summary_parts.append(f"Test R²: **{summary.r2:.3f}**")
-        if summary.mae is not None:
-            summary_parts.append(f"Test MAE: **${summary.mae:,.0f}**")
-        st.markdown(" · ".join(summary_parts))
-
-        st.divider()
-
-        st.markdown("**Reference**")
-        st.caption(
-            "Explore the full dataset analysis, feature engineering, model comparison, "
-            "and source code behind this predictor."
-        )
-        ref_col_1, ref_col_2 = st.columns(2)
-        with ref_col_1:
-            st.page_link(
-                "app_pages/notebook.py",
-                label="Open analysis notebook",
-                icon=":material/menu_book:",
+    st.markdown("**Quick demo presets**")
+    for idx, (col, preset) in enumerate(zip(st.columns(len(presets)), presets)):
+        with col:
+            st.button(
+                preset.label,
+                key=f"preset_{idx}",
+                icon=":material/home:",
+                type="primary" if idx == selected else "secondary",
                 width="stretch",
+                on_click=apply_preset,
+                args=(preset,),
             )
-        with ref_col_2:
-            st.link_button(
-                "View on GitHub",
-                "https://github.com/mssio/arti404-streamlit-real-estate",
-                icon=":material/code:",
-                width="stretch",
+            st.caption(preset.description)
+
+    left_col, right_col = st.columns([1.15, 1], gap="large")
+
+    with left_col:
+        with st.container(border=True):
+            header_col, unit_col = st.columns([1.4, 1], vertical_alignment="bottom")
+            with header_col:
+                st.subheader("Property details")
+            with unit_col:
+                metric = st.toggle("Metric (m²)", key="use_sqm", persist_state="session")
+
+            unit_label = "m²" if metric else "sq ft"
+
+            zip_code = st.selectbox(
+                "Seattle zip code",
+                options=zip_options,
+                format_func=zip_label,
+                key="zip_code",
+                persist_state="session",
+                help=(
+                    "Zip codes with at least 10 training listings are modeled individually; "
+                    "all others map to the notebook's Rare category."
+                ),
             )
+
+            beds_col, baths_col = st.columns(2)
+            with beds_col:
+                beds = st.number_input(
+                    "Bedrooms",
+                    min_value=1,
+                    max_value=10,
+                    step=1,
+                    key="beds",
+                    persist_state="session",
+                )
+            with baths_col:
+                baths = st.number_input(
+                    "Bathrooms",
+                    min_value=0.5,
+                    max_value=10.0,
+                    step=0.5,
+                    format="%.1f",
+                    key="baths",
+                    persist_state="session",
+                )
+
+            # Session state already holds this run's checkbox value, so the lot
+            # input can sit beside living area with the checkbox underneath.
+            lot_unknown = bool(state["lot_size_unknown"])
+            size_col, lot_col = st.columns(2)
+            with size_col:
+                sync_display(state, "size_sqft", SIZE_FIELD, metric)
+                area_input(f"Living area ({unit_label})", "size_sqft", SIZE_FIELD, metric)
+            with lot_col:
+                sync_display(
+                    state,
+                    "lot_sqft",
+                    LOT_FIELD,
+                    metric,
+                    override_sqft=median_lot_sqft if lot_unknown else None,
+                )
+                area_input(
+                    f"Lot size ({unit_label})",
+                    "lot_sqft",
+                    LOT_FIELD,
+                    metric,
+                    disabled=lot_unknown,
+                    help="Showing the training median lot size." if lot_unknown else None,
+                )
+            st.checkbox(
+                "Lot size unknown (use training median)",
+                key="lot_size_unknown",
+                persist_state="session",
+            )
+
+    size_sqft = int(state["size_sqft"])
+    lot_sqft = None if lot_unknown else int(state["lot_sqft"])
+    pred = cached_predict(int(beds), float(baths), size_sqft, lot_sqft, str(zip_code))
+    rng = price_range(pred, intervals, summary.mae)
+    range_text = f"{format_price_short(rng.low)} to {format_price_short(rng.high)}"
+    size_display = sqft_to_sqm(size_sqft) if metric else size_sqft
+    lot_display = LOT_FIELD.to_display(
+        median_lot_sqft if lot_sqft is None else lot_sqft, metric
+    )
+
+    with mobile_bar:
+        st.markdown(f"**{range_text}** · {zip_label(zip_code)}")
+
+    with right_col:
+        with st.container(border=True):
+            st.subheader("Estimated market value")
+            st.metric("Estimated price range", range_text)
+            st.caption(f"Point estimate: about ${round_to_nearest(pred):,}")
+            if rng.approximate and summary.mae is not None:
+                st.caption(
+                    f"Approximate range: ± the model's average error of "
+                    f"${summary.mae / 1000:,.0f}k."
+                )
+            elif not rng.approximate:
+                st.caption("8 in 10 similar homes in our test set sold within this range.")
+
+            st.metric(f"Price per {unit_label}", f"${pred / size_display:,.0f}")
+
+            lot_label = (
+                f"median lot ({lot_display:,} {unit_label})"
+                if lot_sqft is None
+                else f"{lot_display:,} {unit_label} lot"
+            )
+            st.caption(
+                f"{zip_label(zip_code)} · {int(beds)} bd · {baths:.1f} ba · "
+                f"{SIZE_FIELD.to_display(size_sqft, metric):,} {unit_label} · {lot_label}"
+            )
+
+            st.divider()
+
+            if summary.mae is not None:
+                st.markdown(
+                    f"Typically within about ${summary.mae / 1000:,.0f}k "
+                    "of the actual sale price."
+                )
+            with st.expander("Model details"):
+                lines = [f"- Model: **{summary.model_name}**"]
+                if summary.r2 is not None:
+                    lines.append(f"- Test R²: **{summary.r2:.3f}**")
+                if summary.mae is not None:
+                    lines.append(f"- Test MAE: **${summary.mae:,.0f}**")
+                if summary.rmse is not None:
+                    lines.append(f"- Test RMSE: **${summary.rmse:,.0f}**")
+                if intervals is not None:
+                    lines.append(
+                        f"- Price range: 10th to 90th percentile of actual ÷ predicted "
+                        f"price for {intervals['test_size']} test homes, in "
+                        f"{len(intervals['bands'])} predicted-price bands"
+                    )
+                else:
+                    lines.append("- Price range: ± test MAE (interval file not found)")
+                st.markdown("\n".join(lines))
+
+
+predictor_section()
