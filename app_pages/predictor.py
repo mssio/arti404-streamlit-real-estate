@@ -88,7 +88,16 @@ st.session_state.setdefault("lot_sqft", default_preset.lot_size or median_lot_sq
 st.html(
     """
     <style>
-    .st-key-hero img { height: 200px; width: 100%; object-fit: cover; }
+    /* Show rows 350-799 of the 2000x853 hero (Mount Rainier down to the
+       garden). The box keeps that strip's 2000:449 ratio, about 200px tall
+       at desktop width, and 86.6% = 350 / (853 - 449) anchors the crop. */
+    .st-key-hero img {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 2000 / 449;
+      object-fit: cover;
+      object-position: center 86.6%;
+    }
     /* The keyed container's own wrapper is only as tall as the bar, so the
        wrapper (a child of the tall fragment block) is what sticks. */
     :has(> .st-key-mobile_price_bar) { display: none; }
