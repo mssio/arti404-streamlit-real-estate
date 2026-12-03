@@ -20,20 +20,23 @@ def load_notebook_html(path: Path) -> str:
 
 with st.container(horizontal=True, vertical_alignment="bottom"):
     st.title("Analysis notebook")
-    st.page_link(
-        "app_pages/predictor.py",
-        label="Back to predictor",
-        icon=":material/arrow_back:",
-    )
-    if NOTEBOOK_IPYNB_PATH.is_file():
-        st.download_button(
-            "Download .ipynb",
-            data=load_notebook_bytes(NOTEBOOK_IPYNB_PATH),
-            file_name=NOTEBOOK_IPYNB_PATH.name,
-            mime="application/x-ipynb+json",
-            icon=":material/code:",
-            key="download_notebook_ipynb",
+    # Nested row so the link and the button share a vertical center; aligned
+    # to the title's bottom edge on their own they sit at different heights.
+    with st.container(horizontal=True, vertical_alignment="center", width="content"):
+        st.page_link(
+            "app_pages/predictor.py",
+            label="Back to predictor",
+            icon=":material/arrow_back:",
         )
+        if NOTEBOOK_IPYNB_PATH.is_file():
+            st.download_button(
+                "Download .ipynb",
+                data=load_notebook_bytes(NOTEBOOK_IPYNB_PATH),
+                file_name=NOTEBOOK_IPYNB_PATH.name,
+                mime="application/x-ipynb+json",
+                icon=":material/code:",
+                key="download_notebook_ipynb",
+            )
 
 st.caption(
     "Full exploratory data analysis, preprocessing pipeline, and model evaluation "
