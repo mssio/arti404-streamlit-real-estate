@@ -56,3 +56,14 @@ def test_unit_toggle_switches_to_square_meters():
     assert at.metric[1].label == "Price per m²"
     price_sqm = float(at.metric[0].value.replace("$", "").replace(",", ""))
     assert abs(price_sqm - price_sqft) / price_sqft < 0.05
+
+
+def test_notebook_page_renders_dark_mode_html_when_theme_is_dark():
+    at = AppTest.from_file(APP_PATH, default_timeout=10)
+    at.context = {"theme": "dark"}
+    at.run()
+    at.switch_page("app_pages/notebook.py").run()
+    assert not at.exception
+    iframes = at.get("iframe")
+    assert len(iframes) == 1
+    assert "streamlit-dark-theme" in iframes[0].proto.srcdoc
