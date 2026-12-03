@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -9,10 +10,48 @@ import numpy as np
 import pandas as pd
 
 MODEL_PATH = Path("models/real_estate_model.joblib")
+INTERVALS_PATH = Path("models/price_intervals.json")
 HERO_IMAGE_STEM = "hero_seattle_home"
 HERO_IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
 OTHER_ZIP_LABEL = "Other / unlisted zip code"
 SQM_PER_SQFT = 0.09290304
+
+# Neighbourhood names for the modelled zip codes. The three preset names
+# (South Seattle, Ballard / Phinney, Madison Park) come from the demo presets.
+ZIP_NAMES: dict[str, str] = {
+    "98101": "Downtown",
+    "98102": "Eastlake / Capitol Hill",
+    "98103": "Ballard / Phinney",
+    "98105": "University District",
+    "98106": "Delridge",
+    "98107": "Ballard",
+    "98108": "Georgetown / Beacon Hill",
+    "98109": "Queen Anne / South Lake Union",
+    "98112": "Madison Park",
+    "98115": "Wedgwood / Ravenna",
+    "98116": "West Seattle / Alki",
+    "98117": "Crown Hill / Loyal Heights",
+    "98118": "South Seattle",
+    "98119": "Queen Anne",
+    "98121": "Belltown",
+    "98122": "Central District",
+    "98125": "Lake City / Northgate",
+    "98126": "West Seattle / High Point",
+    "98133": "Bitter Lake / Haller Lake",
+    "98136": "Fauntleroy / Gatewood",
+    "98144": "Mount Baker / Beacon Hill",
+    "98146": "White Center",
+    "98168": "Boulevard Park / Tukwila",
+    "98177": "Broadview / Richmond Beach",
+    "98178": "Rainier Beach / Skyway",
+    "98199": "Magnolia",
+}
+
+
+def zip_label(zip_code: str) -> str:
+    """Selectbox label such as "98112 · Madison Park"; the value stays the plain zip."""
+    name = ZIP_NAMES.get(str(zip_code))
+    return f"{zip_code} · {name}" if name else str(zip_code)
 
 
 def sqft_to_sqm(sqft: float) -> float:
@@ -28,12 +67,17 @@ def sqm_to_sqft(sqm: float) -> float:
 @dataclass(frozen=True)
 class PresetHome:
     label: str
-    description: str
     zip_code: str
     beds: int
     baths: float
     size: int
     lot_size: int | None
+
+    @property
+    def description(self) -> str:
+        """Visible caption, e.g. "Madison Park · 4 bd, 3.5 ba, 3,650 sq ft"."""
+        name = ZIP_NAMES.get(self.zip_code, self.zip_code)
+        return f"{name} · {self.beds} bd, {self.baths:g} ba, {self.size:,} sq ft"
 
 
 @dataclass(frozen=True)
@@ -44,9 +88,52 @@ class ModelSummary:
     rmse: float | None
 
 
+@dataclass(frozen=True)
+class PriceRange:
+    low: float
+    high: float
+    approximate: bool
+
+
 def load_raw_artifact(path: Path = MODEL_PATH) -> dict[str, Any]:
     """Load the serialized model bundle produced by notebooks/RealEstate.html."""
     return joblib.load(path)
+
+
+def load_price_intervals(path: Path = INTERVALS_PATH) -> dict[str, Any] | None:
+    """Load the residual bands written by notebook section 5.6, or None if missing."""
+    if not path.is_file():
+        return None
+    return json.loads(path.read_text())
+
+
+def price_range(
+    pred: float, intervals: dict[str, Any] | None, mae: float | None
+) -> PriceRange:
+    """10th-90th percentile range for a prediction, from its predicted-price band.
+
+    Predictions outside the band edges use the nearest band. Without the
+    intervals file, fall back to +/- MAE, flagged as approximate.
+    """
+    if intervals and intervals.get("bands"):
+        bands = intervals["bands"]
+        band = next((b for b in bands if pred <= b["max_pred"]), bands[-1])
+        return PriceRange(pred * band["p10_ratio"], pred * band["p90_ratio"], False)
+    if mae is not None:
+        return PriceRange(max(pred - mae, 0.0), pred + mae, True)
+    return PriceRange(pred, pred, True)
+
+
+def format_price_short(value: float) -> str:
+    """$685k below $1M, $1.36M from $1M up (rounded to $1k first)."""
+    thousands = round(value / 1000)
+    if thousands < 1000:
+        return f"${thousands}k"
+    return f"${thousands / 1000:.2f}M"
+
+
+def round_to_nearest(value: float, step: int = 10_000) -> int:
+    return int(round(value / step) * step)
 
 
 def find_hero_image(assets_dir: Path = Path("assets")) -> Path | None:
@@ -162,7 +249,6 @@ def get_demo_presets(common_zips: list[str]) -> list[PresetHome]:
     return [
         PresetHome(
             label="Starter bungalow",
-            description="South Seattle · 2 bd, 1.5 ba, 1,180 sq ft",
             zip_code=pick_zip("98118"),
             beds=2,
             baths=1.5,
@@ -171,7 +257,6 @@ def get_demo_presets(common_zips: list[str]) -> list[PresetHome]:
         ),
         PresetHome(
             label="Family home",
-            description="Ballard / Phinney · 3 bd, 2.5 ba, 2,150 sq ft",
             zip_code=pick_zip("98103"),
             beds=3,
             baths=2.5,
@@ -180,7 +265,6 @@ def get_demo_presets(common_zips: list[str]) -> list[PresetHome]:
         ),
         PresetHome(
             label="Luxury view home",
-            description="Madison Park · 4 bd, 3.5 ba, 3,650 sq ft",
             zip_code=pick_zip("98112"),
             beds=4,
             baths=3.5,
@@ -188,3 +272,29 @@ def get_demo_presets(common_zips: list[str]) -> list[PresetHome]:
             lot_size=8200,
         ),
     ]
+
+
+def matching_preset_index(
+    presets: list[PresetHome],
+    *,
+    zip_code: str,
+    beds: int,
+    baths: float,
+    size_sqft: int,
+    lot_sqft: int,
+    lot_unknown: bool,
+) -> int | None:
+    """Index of the preset whose values all match the current inputs, if any."""
+    for idx, p in enumerate(presets):
+        lot_matches = lot_unknown if p.lot_size is None else (
+            not lot_unknown and lot_sqft == p.lot_size
+        )
+        if (
+            p.zip_code == str(zip_code)
+            and p.beds == int(beds)
+            and p.baths == float(baths)
+            and p.size == int(size_sqft)
+            and lot_matches
+        ):
+            return idx
+    return None

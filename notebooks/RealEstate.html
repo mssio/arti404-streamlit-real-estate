@@ -3,7 +3,7 @@
 <html lang="en">
 <head><meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>RealEstate</title><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.1.10/require.min.js"></script>
+<title>RealEstate2</title><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.1.10/require.min.js"></script>
 <style type="text/css">
     pre { line-height: 125%; }
 td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
@@ -7890,7 +7890,10 @@ a.anchor-link {
 <div class="jp-InputPrompt jp-InputArea-prompt">In [2]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
-<div class="highlight hl-ipython3"><pre><span></span><span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"./data/20261126-activities/RealEstate.csv"</span><span class="p">)</span>
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">storage_options</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'User-Agent'</span><span class="p">:</span> <span class="s1">'Mozilla/5.0'</span><span class="p">}</span>
+
+<span class="n">data_url</span> <span class="o">=</span> <span class="s1">'https://s3.mss.io/sait/data440/data/20261126/RealEstate.csv'</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_url</span><span class="p">,</span> <span class="n">storage_options</span> <span class="o">=</span> <span class="n">storage_options</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
@@ -9741,49 +9744,49 @@ Name: count, dtype: float64
 <div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult" data-mime-type="text/html" tabindex="0">
 <style type="text/css">
 </style>
-<table id="T_2cc12">
+<table id="T_4d4fc">
 <thead>
 <tr>
 <th class="blank level0"> </th>
-<th class="col_heading level0 col0" id="T_2cc12_level0_col0">Model</th>
-<th class="col_heading level0 col1" id="T_2cc12_level0_col1">MAE ($)</th>
-<th class="col_heading level0 col2" id="T_2cc12_level0_col2">RMSE ($)</th>
-<th class="col_heading level0 col3" id="T_2cc12_level0_col3">R²</th>
-<th class="col_heading level0 col4" id="T_2cc12_level0_col4">Train R²</th>
+<th class="col_heading level0 col0" id="T_4d4fc_level0_col0">Model</th>
+<th class="col_heading level0 col1" id="T_4d4fc_level0_col1">MAE ($)</th>
+<th class="col_heading level0 col2" id="T_4d4fc_level0_col2">RMSE ($)</th>
+<th class="col_heading level0 col3" id="T_4d4fc_level0_col3">R²</th>
+<th class="col_heading level0 col4" id="T_4d4fc_level0_col4">Train R²</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<th class="row_heading level0 row0" id="T_2cc12_level0_row0">0</th>
-<td class="data row0 col0" id="T_2cc12_row0_col0">XGBoost</td>
-<td class="data row0 col1" id="T_2cc12_row0_col1">$154,874</td>
-<td class="data row0 col2" id="T_2cc12_row0_col2">$325,713</td>
-<td class="data row0 col3" id="T_2cc12_row0_col3">0.678</td>
-<td class="data row0 col4" id="T_2cc12_row0_col4">0.701</td>
+<th class="row_heading level0 row0" id="T_4d4fc_level0_row0">0</th>
+<td class="data row0 col0" id="T_4d4fc_row0_col0">XGBoost</td>
+<td class="data row0 col1" id="T_4d4fc_row0_col1">$154,874</td>
+<td class="data row0 col2" id="T_4d4fc_row0_col2">$325,713</td>
+<td class="data row0 col3" id="T_4d4fc_row0_col3">0.678</td>
+<td class="data row0 col4" id="T_4d4fc_row0_col4">0.701</td>
 </tr>
 <tr>
-<th class="row_heading level0 row1" id="T_2cc12_level0_row1">1</th>
-<td class="data row1 col0" id="T_2cc12_row1_col0">Random Forest</td>
-<td class="data row1 col1" id="T_2cc12_row1_col1">$178,897</td>
-<td class="data row1 col2" id="T_2cc12_row1_col2">$355,137</td>
-<td class="data row1 col3" id="T_2cc12_row1_col3">0.618</td>
-<td class="data row1 col4" id="T_2cc12_row1_col4">0.600</td>
+<th class="row_heading level0 row1" id="T_4d4fc_level0_row1">1</th>
+<td class="data row1 col0" id="T_4d4fc_row1_col0">Random Forest</td>
+<td class="data row1 col1" id="T_4d4fc_row1_col1">$178,897</td>
+<td class="data row1 col2" id="T_4d4fc_row1_col2">$355,137</td>
+<td class="data row1 col3" id="T_4d4fc_row1_col3">0.618</td>
+<td class="data row1 col4" id="T_4d4fc_row1_col4">0.600</td>
 </tr>
 <tr>
-<th class="row_heading level0 row2" id="T_2cc12_level0_row2">2</th>
-<td class="data row2 col0" id="T_2cc12_row2_col0">Linear Regression</td>
-<td class="data row2 col1" id="T_2cc12_row2_col1">$188,941</td>
-<td class="data row2 col2" id="T_2cc12_row2_col2">$350,629</td>
-<td class="data row2 col3" id="T_2cc12_row2_col3">0.627</td>
-<td class="data row2 col4" id="T_2cc12_row2_col4">0.212</td>
+<th class="row_heading level0 row2" id="T_4d4fc_level0_row2">2</th>
+<td class="data row2 col0" id="T_4d4fc_row2_col0">Linear Regression</td>
+<td class="data row2 col1" id="T_4d4fc_row2_col1">$188,941</td>
+<td class="data row2 col2" id="T_4d4fc_row2_col2">$350,629</td>
+<td class="data row2 col3" id="T_4d4fc_row2_col3">0.627</td>
+<td class="data row2 col4" id="T_4d4fc_row2_col4">0.212</td>
 </tr>
 <tr>
-<th class="row_heading level0 row3" id="T_2cc12_level0_row3">3</th>
-<td class="data row3 col0" id="T_2cc12_row3_col0">Baseline (median)</td>
-<td class="data row3 col1" id="T_2cc12_row3_col1">$356,457</td>
-<td class="data row3 col2" id="T_2cc12_row3_col2">$584,416</td>
-<td class="data row3 col3" id="T_2cc12_row3_col3">-0.036</td>
-<td class="data row3 col4" id="T_2cc12_row3_col4">-0.026</td>
+<th class="row_heading level0 row3" id="T_4d4fc_level0_row3">3</th>
+<td class="data row3 col0" id="T_4d4fc_row3_col0">Baseline (median)</td>
+<td class="data row3 col1" id="T_4d4fc_row3_col1">$356,457</td>
+<td class="data row3 col2" id="T_4d4fc_row3_col2">$584,416</td>
+<td class="data row3 col3" id="T_4d4fc_row3_col3">-0.036</td>
+<td class="data row3 col4" id="T_4d4fc_row3_col4">-0.026</td>
 </tr>
 </tbody>
 </table>
@@ -10002,6 +10005,119 @@ Name: count, dtype: float64
 </div>
 </div>
 </div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=f4814d59-5d6a-45e6-8928-9a5f39748717">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h2 id="5.6-Prediction-Range">5.6 Prediction Range<a class="anchor-link" href="#5.6-Prediction-Range">¶</a></h2><p>How far off is the best model, for homes at different price levels?
+For each predicted-price band, the 10th–90th percentile of actual ÷ predicted
+gives the range the app shows around an estimate.</p>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=1a7a28f7-3a61-47bd-8481-cdc1d815992a">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [44]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="cm-editor cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+
+<span class="n">pred</span> <span class="o">=</span> <span class="n">predictions</span><span class="p">[</span><span class="n">best_name</span><span class="p">]</span>
+<span class="n">ratio</span> <span class="o">=</span> <span class="n">actual</span><span class="o">.</span><span class="n">values</span> <span class="o">/</span> <span class="n">pred</span>
+
+<span class="c1"># band by *predicted* price: the app only knows the prediction, not the sale price</span>
+<span class="n">edges</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">quantile</span><span class="p">(</span><span class="n">pred</span><span class="p">,</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="o">/</span><span class="mi">3</span><span class="p">,</span> <span class="mi">2</span><span class="o">/</span><span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
+<span class="n">bands</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">edges</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">edges</span><span class="p">[</span><span class="mi">1</span><span class="p">:]):</span>
+    <span class="n">in_band</span> <span class="o">=</span> <span class="p">(</span><span class="n">pred</span> <span class="o">&gt;=</span> <span class="n">lo</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">pred</span> <span class="o">&lt;=</span> <span class="n">hi</span><span class="p">)</span>
+    <span class="n">bands</span><span class="o">.</span><span class="n">append</span><span class="p">({</span>
+        <span class="s2">"min_pred"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">lo</span><span class="p">),</span>
+        <span class="s2">"max_pred"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">hi</span><span class="p">),</span>
+        <span class="s2">"n"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">in_band</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+        <span class="s2">"p10_ratio"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">ratio</span><span class="p">[</span><span class="n">in_band</span><span class="p">],</span> <span class="mi">10</span><span class="p">)),</span>
+        <span class="s2">"p90_ratio"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">ratio</span><span class="p">[</span><span class="n">in_band</span><span class="p">],</span> <span class="mi">90</span><span class="p">)),</span>
+    <span class="p">})</span>
+
+<span class="n">intervals</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"model"</span><span class="p">:</span> <span class="n">best_name</span><span class="p">,</span> <span class="s2">"test_size"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">pred</span><span class="p">),</span> <span class="s2">"bands"</span><span class="p">:</span> <span class="n">bands</span><span class="p">}</span>
+<span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"price_intervals.json"</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+    <span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">intervals</span><span class="p">,</span> <span class="n">f</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+
+<span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">bands</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child jp-OutputArea-executeResult">
+<div class="jp-OutputPrompt jp-OutputArea-prompt">Out[44]:</div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>min_pred</th>
+<th>max_pred</th>
+<th>n</th>
+<th>p10_ratio</th>
+<th>p90_ratio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>260177.171875</td>
+<td>6.822301e+05</td>
+<td>135</td>
+<td>0.728606</td>
+<td>1.252823</td>
+</tr>
+<tr>
+<th>1</th>
+<td>682230.083333</td>
+<td>9.389613e+05</td>
+<td>134</td>
+<td>0.841208</td>
+<td>1.186879</td>
+</tr>
+<tr>
+<th>2</th>
+<td>938961.270833</td>
+<td>4.071261e+06</td>
+<td>135</td>
+<td>0.762543</td>
+<td>1.297947</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 <div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=a4818bbf-fa13-484c-9637-97b68f3af0f7">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
@@ -10017,7 +10133,7 @@ Name: count, dtype: float64
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [44]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [45]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">joblib</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span>
@@ -10043,7 +10159,7 @@ Name: count, dtype: float64
 </div>
 <div class="jp-OutputArea jp-Cell-outputArea">
 <div class="jp-OutputArea-child jp-OutputArea-executeResult">
-<div class="jp-OutputPrompt jp-OutputArea-prompt">Out[44]:</div>
+<div class="jp-OutputPrompt jp-OutputArea-prompt">Out[45]:</div>
 <div class="jp-RenderedText jp-OutputArea-output jp-OutputArea-executeResult" data-mime-type="text/plain" tabindex="0">
 <pre>['real_estate_model.joblib']</pre>
 </div>
