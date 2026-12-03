@@ -1,0 +1,11 @@
+[project]
+name = "20261203-final-activity"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "scikit-learn>=1.9.1",
+    "streamlit>=1.68.0",
+]
