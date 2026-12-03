@@ -59,8 +59,9 @@ and structure.
 - Each unit has its own widget key (`size_input_sqft`, `size_input_sqm`, and likewise for lot). Before rendering, the active widget's
   state is set to the display value from the canonical one (the sq ft input shows it as-is; the m² input shows it converted and rounded).
   The `on_change` callback writes the edit back to canonical, converting m² back to sq ft and rounding to a whole sq ft. Toggling only changes which widget renders.
-- Bounds: sq ft size 300–15,000 step 50; m² size 28–1,394 step 5 (the same physical range). Lot: sq ft 500–200,000 step 100;
-  m² 46–18,581 step 10. These are derived from the sq ft bounds by one helper, so the two units can't drift apart.
+- Bounds: sq ft size 300–15,000 step 50; m² size 28–1,393 step 5 (the same physical range; m² min
+  rounded up and max rounded down, so every m² value maps inside the sq ft range). Lot: sq ft 500–200,000 step 100;
+  m² 47–18,580 step 10. These are derived from the sq ft bounds by one helper, so the two units can't drift apart.
 - Tests (`tests/test_units.py`): toggling sq ft → m² → sq ft any number of times leaves canonical unchanged
   (2150 and 5400 included, plus a sweep); an m² edit writes back the right sq ft value; displayed values stay within bounds.
   Also an AppTest: toggle twice, and the inputs read 2150 / 5400 again.
