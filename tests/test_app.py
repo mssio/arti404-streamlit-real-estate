@@ -70,4 +70,4 @@ def test_notebook_page_renders_dark_mode_html_when_theme_is_dark():
     assert not at.exception
     iframes = at.get("iframe")
     assert len(iframes) == 1
-    assert "streamlit-dark-theme" in iframes[0].proto.srcdoc
+    assert '<style id="streamlit-dark-theme" media="all">' in iframes[0].proto.srcdoc
