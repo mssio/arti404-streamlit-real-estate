@@ -88,7 +88,18 @@ st.session_state.setdefault("lot_sqft", default_preset.lot_size or median_lot_sq
 st.html(
     """
     <style>
-    .st-key-hero img { height: 200px; width: 100%; object-fit: cover; }
+    /* Show rows 350-799 of the 2000x853 hero (Mount Rainier down to the
+       garden). cqw = 1% of the hero's width. The strip is 22.45cqw tall
+       (449/2000) and centred at 28.725cqw (574.5/2000). Below 300px the box
+       shows the whole strip; wider screens cap at 300px and trim the strip
+       evenly from top and bottom (about 50px each at 1920 wide). */
+    .st-key-hero { container-type: inline-size; }
+    .st-key-hero img {
+      width: 100%;
+      height: min(22.45cqw, 300px);
+      object-fit: cover;
+      object-position: center calc(min(22.45cqw, 300px) / 2 - 28.725cqw);
+    }
     /* The keyed container's own wrapper is only as tall as the bar, so the
        wrapper (a child of the tall fragment block) is what sticks. */
     :has(> .st-key-mobile_price_bar) { display: none; }

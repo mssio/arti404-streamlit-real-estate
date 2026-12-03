@@ -20,6 +20,9 @@ Powered by mss.io · [Source code]({REPO_URL})
 
 st.set_page_config(
     layout="wide",
+    # Default tab icon; the script below swaps in the dark variant when the
+    # browser itself is in dark mode.
+    page_icon="static/favicon_light.png",
     menu_items={
         "Get help": REPO_URL,
         "Report a bug": f"{REPO_URL}/issues",
@@ -59,7 +62,9 @@ pages = [
 
 st.logo(f"static/logo_{THEME}.png", size="large")
 # Swap every themed logo (top-left and About dialog) whenever the CSS
-# color-scheme it renders with changes. Files are served from ./static.
+# color-scheme it renders with changes. The favicon instead follows the
+# browser's own light/dark mode, because the tab bar is drawn in the
+# browser's theme, not the app's. Files are served from ./static.
 st.html(
     """
     <script>
@@ -97,6 +102,27 @@ st.html(
         attributeFilter: ["class", "src", "style"],
       });
       sync();
+
+      const browserDark = window.matchMedia("(prefers-color-scheme: dark)");
+      const favicons = {
+        light: "app/static/favicon_light.png",
+        dark: "app/static/favicon_dark.png",
+      };
+      const syncFavicon = () => {
+        const href = favicons[browserDark.matches ? "dark" : "light"];
+        document.querySelectorAll('link[rel~="icon"]').forEach((link) => {
+          if (link.getAttribute("href") !== href) link.setAttribute("href", href);
+        });
+      };
+      browserDark.addEventListener("change", syncFavicon);
+      // Streamlit re-sets the icon from page_icon on page changes; put ours back.
+      new MutationObserver(syncFavicon).observe(document.head, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ["href"],
+      });
+      syncFavicon();
     })();
     </script>
     """,
