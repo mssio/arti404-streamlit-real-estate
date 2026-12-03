@@ -52,7 +52,7 @@ def widget_key(state_key: str, metric: bool) -> str:
 
 
 def sync_display(
-    state: MutableMapping[str, Any],
+    state: MutableMapping[Any, Any],
     state_key: str,
     field: AreaField,
     metric: bool,
@@ -64,7 +64,7 @@ def sync_display(
 
 
 def commit_display(
-    state: MutableMapping[str, Any], state_key: str, field: AreaField, metric: bool
+    state: MutableMapping[Any, Any], state_key: str, field: AreaField, metric: bool
 ) -> None:
     """on_change callback: write the user's edit back to the stored sq ft value."""
     state[state_key] = field.from_display(state[widget_key(state_key, metric)], metric)
