@@ -241,23 +241,14 @@ with right_col:
 
         st.divider()
 
-        st.markdown("**Reference**")
+        st.markdown("**Reference notebook**")
         st.caption(
-            "Explore the full dataset analysis, feature engineering, model comparison, "
-            "and source code behind this predictor."
+            "Explore the full dataset analysis, feature engineering, and model comparison "
+            "behind this predictor."
         )
-        ref_col_1, ref_col_2 = st.columns(2)
-        with ref_col_1:
-            st.page_link(
-                "app_pages/notebook.py",
-                label="Open analysis notebook",
-                icon=":material/menu_book:",
-                width="stretch",
-            )
-        with ref_col_2:
-            st.link_button(
-                "View on GitHub",
-                "https://github.com/mssio/arti404-streamlit-real-estate",
-                icon=":material/code:",
-                width="stretch",
-            )
+        st.page_link(
+            "app_pages/notebook.py",
+            label="Open analysis notebook",
+            icon=":material/menu_book:",
+            width="stretch",
+        )
