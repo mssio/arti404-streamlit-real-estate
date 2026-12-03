@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-DARK_THEME_STYLE = """<style id="streamlit-dark-theme">
+DARK_THEME_CSS = """
 :root {
   color-scheme: dark;
   --jp-layout-color0: #09090B;
@@ -96,20 +96,72 @@ html, body, body.jp-Notebook {
 .highlight .nf, .highlight .fm, .highlight .nc, .highlight .nn { color: #60A5FA !important; }
 .highlight .o, .highlight .p { color: #A1A1AA !important; }
 .highlight .n { color: #E4E4E7 !important; }
-</style>"""
+"""
+
+# Runs inside the notebook iframe. st.iframe renders HTML through srcdoc, which
+# is same-origin with the app, so the script can read the parent app's CSS
+# color-scheme and follow theme changes live. Switching themes in the app menu
+# does not rerun the Streamlit script, so the server-side choice alone goes
+# stale.
+THEME_SYNC_SCRIPT = """<script id="streamlit-theme-sync">
+(() => {
+  const style = document.getElementById("streamlit-dark-theme");
+  const apply = (dark) => {
+    style.media = dark ? "all" : "not all";
+    document.body.setAttribute("data-jp-theme-light", dark ? "false" : "true");
+    document.body.setAttribute(
+      "data-jp-theme-name",
+      dark ? "JupyterLab Dark" : "JupyterLab Light",
+    );
+  };
+  let parentDoc;
+  try {
+    parentDoc = window.parent.document;
+  } catch (e) {
+    return;
+  }
+  const sync = () => {
+    const app = parentDoc.querySelector('[data-testid="stApp"]');
+    if (!app) return;
+    const dark = window.parent.getComputedStyle(app).colorScheme.includes("dark");
+    if ((style.media === "all") !== dark) apply(dark);
+  };
+  const observer = new window.parent.MutationObserver(sync);
+  observer.observe(parentDoc.body, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["class", "style"],
+  });
+  window.addEventListener("pagehide", () => observer.disconnect());
+  sync();
+})();
+</script>"""
 
 
 def theme_notebook_html(html: str, *, dark_mode: bool) -> str:
-    """Adapt exported JupyterLab HTML for dark mode when Streamlit's dark theme is active."""
-    if not dark_mode:
-        return html
+    """Adapt exported JupyterLab HTML to Streamlit's light or dark theme.
 
-    themed = html.replace('data-jp-theme-light="true"', 'data-jp-theme-light="false"')
-    themed = themed.replace(
-        'data-jp-theme-name="JupyterLab Light"', 'data-jp-theme-name="JupyterLab Dark"'
-    )
+    The dark stylesheet is always included and toggled through its ``media``
+    attribute, so the embedded script can switch themes without a rerun.
+    ``dark_mode`` sets the initial state for the first paint.
+    """
+    themed = html
+    if dark_mode:
+        themed = themed.replace('data-jp-theme-light="true"', 'data-jp-theme-light="false"')
+        themed = themed.replace(
+            'data-jp-theme-name="JupyterLab Light"', 'data-jp-theme-name="JupyterLab Dark"'
+        )
+
+    media = "all" if dark_mode else "not all"
+    style = f'<style id="streamlit-dark-theme" media="{media}">{DARK_THEME_CSS}</style>'
 
     head_close = themed.find("</head>")
     if head_close != -1:
-        return f"{themed[:head_close]}{DARK_THEME_STYLE}{themed[head_close:]}"
-    return f"{DARK_THEME_STYLE}{themed}"
+        themed = f"{themed[:head_close]}{style}{themed[head_close:]}"
+    else:
+        themed = f"{style}{themed}"
+
+    body_close = themed.rfind("</body>")
+    if body_close != -1:
+        return f"{themed[:body_close]}{THEME_SYNC_SCRIPT}{themed[body_close:]}"
+    return f"{themed}{THEME_SYNC_SCRIPT}"
