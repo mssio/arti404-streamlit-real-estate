@@ -1,3 +1,7 @@
+[server]
+# Serve ./static at app/static/ (used by the theme-aware logo swap in app.py)
+enableStaticServing = true
+
 # shadcn/ui-inspired dual light/dark Streamlit theme
 # Keeps the Settings appearance toggle available for light and dark mode
 

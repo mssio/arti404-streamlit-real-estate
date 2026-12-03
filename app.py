@@ -52,10 +52,46 @@ pages = [
     ),
 ]
 
+# st.context.theme only updates on a rerun, and switching themes in the app
+# menu does not rerun the script. Pick the right logo on the server for the
+# first paint, then let a small browser script swap it whenever the theme's
+# CSS color-scheme changes. The swap uses files served from ./static.
 is_dark_mode = st.context.theme.type == "dark"
 st.logo(
-    "assets/logo_dark.png" if is_dark_mode else "assets/logo_light.png",
+    "static/logo_dark.png" if is_dark_mode else "static/logo_light.png",
     size="large",
+)
+st.html(
+    """
+    <script>
+    (() => {
+      if (window.__themeLogoSwap) return;
+      window.__themeLogoSwap = true;
+      const logos = {
+        light: "app/static/logo_light.png",
+        dark: "app/static/logo_dark.png",
+      };
+      const sync = () => {
+        document.querySelectorAll("img.stLogo").forEach((img) => {
+          const scheme = getComputedStyle(img).colorScheme.includes("dark")
+            ? "dark"
+            : "light";
+          if (img.getAttribute("src") !== logos[scheme]) {
+            img.setAttribute("src", logos[scheme]);
+          }
+        });
+      };
+      new MutationObserver(sync).observe(document.body, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ["class", "src"],
+      });
+      sync();
+    })();
+    </script>
+    """,
+    unsafe_allow_javascript=True,
 )
 
 page = st.navigation(pages, position="top")
