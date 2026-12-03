@@ -81,6 +81,35 @@ st.session_state.setdefault("size_sqft", default_preset.size)
 st.session_state.setdefault("lot_size_unknown", False)
 st.session_state.setdefault("lot_sqft", default_preset.lot_size or median_lot_sqft)
 
+# Keep the result above the fold: a short, cropped hero, and on narrow
+# screens a price bar that stays under the top nav while the form scrolls.
+st.html(
+    """
+    <style>
+    .st-key-hero img { height: 200px; width: 100%; object-fit: cover; }
+    /* The keyed container's own wrapper is only as tall as the bar, so the
+       wrapper (a child of the tall fragment block) is what sticks. */
+    :has(> .st-key-mobile_price_bar) { display: none; }
+    @media (max-width: 640px) {
+      :has(> .st-key-mobile_price_bar) {
+        display: flex;
+        position: sticky;
+        top: 3.75rem;
+        z-index: 10;
+      }
+      .st-key-mobile_price_bar {
+        padding: 0.5rem 0.75rem;
+        /* Theme colours from .streamlit/config.toml; light-dark() follows
+           the app's color-scheme, including the in-app theme switch. */
+        background-color: light-dark(#FFFFFF, #09090B);
+        border: 1px solid light-dark(#E4E4E7, #27272A);
+        border-radius: 6px;
+      }
+    }
+    </style>
+    """
+)
+
 hero_path = find_hero_image()
 if hero_path is not None:
     with st.container(key="hero"):
@@ -189,27 +218,30 @@ def predictor_section() -> None:
                     key="baths",
                 )
 
-            sync_display(state, "size_sqft", SIZE_FIELD, metric)
-            area_input(f"Living area ({unit_label})", "size_sqft", SIZE_FIELD, metric)
-
-            lot_unknown = st.checkbox(
-                "Lot size unknown (use training median)", key="lot_size_unknown"
-            )
-            sync_display(
-                state,
-                "lot_sqft",
-                LOT_FIELD,
-                metric,
-                override_sqft=median_lot_sqft if lot_unknown else None,
-            )
-            area_input(
-                f"Lot size ({unit_label})",
-                "lot_sqft",
-                LOT_FIELD,
-                metric,
-                disabled=lot_unknown,
-                help="Showing the training median lot size." if lot_unknown else None,
-            )
+            # Session state already holds this run's checkbox value, so the lot
+            # input can sit beside living area with the checkbox underneath.
+            lot_unknown = bool(state["lot_size_unknown"])
+            size_col, lot_col = st.columns(2)
+            with size_col:
+                sync_display(state, "size_sqft", SIZE_FIELD, metric)
+                area_input(f"Living area ({unit_label})", "size_sqft", SIZE_FIELD, metric)
+            with lot_col:
+                sync_display(
+                    state,
+                    "lot_sqft",
+                    LOT_FIELD,
+                    metric,
+                    override_sqft=median_lot_sqft if lot_unknown else None,
+                )
+                area_input(
+                    f"Lot size ({unit_label})",
+                    "lot_sqft",
+                    LOT_FIELD,
+                    metric,
+                    disabled=lot_unknown,
+                    help="Showing the training median lot size." if lot_unknown else None,
+                )
+            st.checkbox("Lot size unknown (use training median)", key="lot_size_unknown")
 
     size_sqft = int(state["size_sqft"])
     lot_sqft = None if lot_unknown else int(state["lot_sqft"])

@@ -6,6 +6,8 @@ enableStaticServing = true
 # Keeps the Settings appearance toggle available for light and dark mode
 
 [theme]
+# Smaller gap under the top nav so the form and result fit on one screen
+paddingTop = "1.5rem"
 showWidgetBorder = true
 showSidebarBorder = true
 baseRadius = "6px"
