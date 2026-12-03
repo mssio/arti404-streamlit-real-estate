@@ -2,10 +2,11 @@ from pathlib import Path
 
 import streamlit as st
 
-NOTEBOOK_PATH = Path("notebooks/RealEstate.html")
+NOTEBOOK_HTML_PATH = Path("notebooks/RealEstate.html")
+NOTEBOOK_IPYNB_PATH = Path("notebooks/RealEstate.ipynb")
 
 
-@st.cache_data(max_entries=1)
+@st.cache_data(max_entries=2)
 def load_notebook_bytes(path: Path) -> bytes:
     return path.read_bytes()
 
@@ -17,11 +18,20 @@ with st.container(horizontal=True, vertical_alignment="bottom"):
         label="Back to predictor",
         icon=":material/arrow_back:",
     )
-    if NOTEBOOK_PATH.is_file():
+    if NOTEBOOK_IPYNB_PATH.is_file():
+        st.download_button(
+            "Download .ipynb",
+            data=load_notebook_bytes(NOTEBOOK_IPYNB_PATH),
+            file_name=NOTEBOOK_IPYNB_PATH.name,
+            mime="application/x-ipynb+json",
+            icon=":material/code:",
+            key="download_notebook_ipynb",
+        )
+    if NOTEBOOK_HTML_PATH.is_file():
         st.download_button(
             "Download HTML",
-            data=load_notebook_bytes(NOTEBOOK_PATH),
-            file_name=NOTEBOOK_PATH.name,
+            data=load_notebook_bytes(NOTEBOOK_HTML_PATH),
+            file_name=NOTEBOOK_HTML_PATH.name,
             mime="text/html",
             icon=":material/download:",
             key="download_notebook_html",
@@ -32,9 +42,9 @@ st.caption(
     "used to train the Seattle real estate price predictor."
 )
 
-if NOTEBOOK_PATH.is_file():
+if NOTEBOOK_HTML_PATH.is_file():
     st.iframe(
-        NOTEBOOK_PATH,
+        NOTEBOOK_HTML_PATH,
         height=850,
         alt=(
             "Exported Jupyter notebook covering Seattle real estate exploratory data "
@@ -43,7 +53,7 @@ if NOTEBOOK_PATH.is_file():
     )
 else:
     st.error(
-        f"Expected exported notebook at `{NOTEBOOK_PATH}`, but the file was not found.",
+        f"Expected exported notebook at `{NOTEBOOK_HTML_PATH}`, but the file was not found.",
         title="Notebook file not found",
         icon=":material/error:",
     )

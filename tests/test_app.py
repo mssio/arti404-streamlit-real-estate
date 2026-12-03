@@ -34,6 +34,9 @@ def test_notebook_page_switches_and_renders():
     at.switch_page("app_pages/notebook.py").run()
     assert not at.exception
     assert any(link.value == "Back to predictor" for link in at.page_link)
+    download_labels = [btn.label for btn in at.get("download_button")]
+    assert "Download HTML" in download_labels
+    assert "Download .ipynb" in download_labels
 
 
 def test_missing_hero_image_shows_placeholder():
