@@ -1,0 +1,43 @@
+from pathlib import Path
+from unittest.mock import patch
+
+from streamlit.testing.v1 import AppTest
+
+APP_PATH = Path(__file__).resolve().parent.parent / "app.py"
+
+
+def test_predictor_page_loads_and_shows_prediction():
+    at = AppTest.from_file(APP_PATH, default_timeout=10).run()
+    assert not at.exception
+    assert len(at.metric) >= 2
+    assert at.metric[0].value.startswith("$")
+    assert any(link.value == "Open analysis notebook" for link in at.page_link)
+
+
+def test_preset_button_updates_prediction():
+    at = AppTest.from_file(APP_PATH, default_timeout=10).run()
+    initial_price = at.metric[0].value
+    at.button(key="preset_2").click().run()
+    assert not at.exception
+    assert at.metric[0].value != initial_price
+
+
+def test_unknown_lot_size_toggle_runs_without_error():
+    at = AppTest.from_file(APP_PATH, default_timeout=10).run()
+    at.checkbox(key="lot_size_unknown").check().run()
+    assert not at.exception
+    assert at.metric[0].value.startswith("$")
+
+
+def test_notebook_page_switches_and_renders():
+    at = AppTest.from_file(APP_PATH, default_timeout=10).run()
+    at.switch_page("app_pages/notebook.py").run()
+    assert not at.exception
+    assert any(link.value == "Back to predictor" for link in at.page_link)
+
+
+def test_missing_hero_image_shows_placeholder():
+    with patch("src.model.find_hero_image", return_value=None):
+        at = AppTest.from_file(APP_PATH, default_timeout=10).run()
+    assert not at.exception
+    assert at.info
