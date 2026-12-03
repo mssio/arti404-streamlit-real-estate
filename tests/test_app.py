@@ -12,6 +12,10 @@ def test_predictor_page_loads_and_shows_prediction():
     assert len(at.metric) >= 2
     assert at.metric[0].value.startswith("$")
     assert any(link.value == "Open analysis notebook" for link in at.page_link)
+    assert any(
+        btn.url == "https://github.com/mssio/arti404-streamlit-real-estate"
+        for btn in at.link_button
+    )
 
 
 def test_preset_button_updates_prediction():

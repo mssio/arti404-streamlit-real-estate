@@ -24,6 +24,12 @@ pages = [
             "analysis, feature engineering, and model comparison."
         ),
     ),
+    st.Page(
+        "https://github.com/mssio/arti404-streamlit-real-estate",
+        title="GitHub",
+        icon=":material/code:",
+        help="Open the source code repository on GitHub in a new tab.",
+    ),
 ]
 
 page = st.navigation(pages, position="top")
