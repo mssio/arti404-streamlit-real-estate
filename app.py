@@ -2,8 +2,13 @@ import streamlit as st
 
 REPO_URL = "https://github.com/mssio/arti404-streamlit-real-estate"
 
+# st.context.theme only updates on a rerun, and switching themes in the app
+# menu does not rerun the script. The server picks the light or dark logo for
+# the first paint; the browser script below swaps it on later theme changes.
+THEME = "dark" if st.context.theme.type == "dark" else "light"
+
 ABOUT_MD = f"""
-![Seattle home]({REPO_URL.replace("github.com", "raw.githubusercontent.com")}/main/assets/hero_seattle_home.png)
+![mss.io logo](app/static/about_logo_{THEME}.png)
 
 ### Seattle Home Price Predictor
 
@@ -52,40 +57,44 @@ pages = [
     ),
 ]
 
-# st.context.theme only updates on a rerun, and switching themes in the app
-# menu does not rerun the script. Pick the right logo on the server for the
-# first paint, then let a small browser script swap it whenever the theme's
-# CSS color-scheme changes. The swap uses files served from ./static.
-is_dark_mode = st.context.theme.type == "dark"
-st.logo(
-    "static/logo_dark.png" if is_dark_mode else "static/logo_light.png",
-    size="large",
-)
+st.logo(f"static/logo_{THEME}.png", size="large")
+# Swap every themed logo (top-left and About dialog) whenever the CSS
+# color-scheme it renders with changes. Files are served from ./static.
 st.html(
     """
     <script>
     (() => {
       if (window.__themeLogoSwap) return;
       window.__themeLogoSwap = true;
-      const logos = {
-        light: "app/static/logo_light.png",
-        dark: "app/static/logo_dark.png",
-      };
+      const themed = (name) => ({
+        light: `app/static/${name}_light.png`,
+        dark: `app/static/${name}_dark.png`,
+      });
+      const targets = [
+        ["img.stLogo", themed("logo")],
+        ['img[src*="about_logo_"]', themed("about_logo")],
+      ];
       const sync = () => {
-        document.querySelectorAll("img.stLogo").forEach((img) => {
-          const scheme = getComputedStyle(img).colorScheme.includes("dark")
-            ? "dark"
-            : "light";
-          if (img.getAttribute("src") !== logos[scheme]) {
-            img.setAttribute("src", logos[scheme]);
-          }
-        });
+        // Read the theme from the app container: dialogs are portaled outside
+        // it and don't inherit its color-scheme.
+        const app = document.querySelector('[data-testid="stApp"]');
+        if (!app) return;
+        const scheme = getComputedStyle(app).colorScheme.includes("dark")
+          ? "dark"
+          : "light";
+        for (const [selector, logos] of targets) {
+          document.querySelectorAll(selector).forEach((img) => {
+            if (img.getAttribute("src") !== logos[scheme]) {
+              img.setAttribute("src", logos[scheme]);
+            }
+          });
+        }
       };
       new MutationObserver(sync).observe(document.body, {
         subtree: true,
         childList: true,
         attributes: true,
-        attributeFilter: ["class", "src"],
+        attributeFilter: ["class", "src", "style"],
       });
       sync();
     })();
