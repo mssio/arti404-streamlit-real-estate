@@ -13,7 +13,7 @@ An interactive [Streamlit](https://streamlit.io/) web application that estimates
 - **Analysis Notebook Viewer** (`app_pages/notebook.py`):
   - Renders the exported Jupyter notebook (`notebooks/RealEstate.html`) directly inside the app.
   - Automatically adapts to Streamlit's **Light / Dark** theme.
-  - Includes one-click downloads for both `.ipynb` and `.html` formats.
+  - Includes a one-click `.ipynb` download.
 - **Dual Light/Dark Theme**:
   - Custom shadcn-inspired dual theme configured in `.streamlit/config.toml` using Streamlit's built-in appearance switcher.
 

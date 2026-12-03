@@ -1,6 +1,26 @@
 import streamlit as st
 
-st.set_page_config(layout="wide")
+REPO_URL = "https://github.com/mssio/arti404-streamlit-real-estate"
+
+ABOUT_MD = f"""
+![Seattle home]({REPO_URL.replace("github.com", "raw.githubusercontent.com")}/main/assets/hero_seattle_home.png)
+
+### Seattle Home Price Predictor
+
+Estimates residential home sale prices in Seattle with a trained **XGBoost**
+regression model, alongside the full exploratory analysis notebook.
+
+ARTI404 final activity · [Source code]({REPO_URL})
+"""
+
+st.set_page_config(
+    layout="wide",
+    menu_items={
+        "Get help": REPO_URL,
+        "Report a bug": f"{REPO_URL}/issues",
+        "About": ABOUT_MD,
+    },
+)
 
 pages = [
     st.Page(
@@ -25,7 +45,7 @@ pages = [
         ),
     ),
     st.Page(
-        "https://github.com/mssio/arti404-streamlit-real-estate",
+        REPO_URL,
         title="GitHub",
         icon=":material/code:",
         help="Open the source code repository on GitHub in a new tab.",
