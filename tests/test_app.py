@@ -12,6 +12,10 @@ def test_predictor_page_loads_and_shows_prediction():
     assert len(at.metric) >= 2
     assert at.metric[0].value.startswith("$")
     assert any(link.value == "Open analysis notebook" for link in at.page_link)
+    assert any(
+        btn.url == "https://github.com/mssio/arti404-streamlit-real-estate"
+        for btn in at.link_button
+    )
 
 
 def test_preset_button_updates_prediction():
@@ -35,7 +39,7 @@ def test_notebook_page_switches_and_renders():
     assert not at.exception
     assert any(link.value == "Back to predictor" for link in at.page_link)
     download_labels = [btn.label for btn in at.get("download_button")]
-    assert "Download HTML" in download_labels
+    assert "Download HTML" not in download_labels
     assert "Download .ipynb" in download_labels
 
 

@@ -8,7 +8,7 @@ NOTEBOOK_HTML_PATH = Path("notebooks/RealEstate.html")
 NOTEBOOK_IPYNB_PATH = Path("notebooks/RealEstate.ipynb")
 
 
-@st.cache_data(max_entries=2)
+@st.cache_data(max_entries=1)
 def load_notebook_bytes(path: Path) -> bytes:
     return path.read_bytes()
 
@@ -33,15 +33,6 @@ with st.container(horizontal=True, vertical_alignment="bottom"):
             mime="application/x-ipynb+json",
             icon=":material/code:",
             key="download_notebook_ipynb",
-        )
-    if NOTEBOOK_HTML_PATH.is_file():
-        st.download_button(
-            "Download HTML",
-            data=load_notebook_bytes(NOTEBOOK_HTML_PATH),
-            file_name=NOTEBOOK_HTML_PATH.name,
-            mime="text/html",
-            icon=":material/download:",
-            key="download_notebook_html",
         )
 
 st.caption(
