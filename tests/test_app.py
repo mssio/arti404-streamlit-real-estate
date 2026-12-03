@@ -96,3 +96,18 @@ def test_notebook_page_renders_dark_mode_html_when_theme_is_dark():
     iframes = at.get("iframe")
     assert len(iframes) == 1
     assert '<style id="streamlit-dark-theme" media="all">' in iframes[0].proto.srcdoc
+
+
+def test_inputs_survive_visiting_the_notebook_page():
+    at = AppTest.from_file(APP_PATH, default_timeout=10).run()
+    at.button(key="preset_2").click().run()
+    at.toggle(key="use_sqm").set_value(True).run()
+    at.switch_page("app_pages/notebook.py").run()
+    at.switch_page("app_pages/predictor.py").run()
+    assert not at.exception
+    assert at.selectbox(key="zip_code").value == "98112"
+    assert at.number_input(key="beds").value == 4
+    assert at.number_input(key="baths").value == 3.5
+    assert at.toggle(key="use_sqm").value is True
+    assert at.session_state["size_sqft"] == 3650
+    assert at.button(key="preset_2").proto.type == "primary"

@@ -72,7 +72,9 @@ default_preset = presets[1]
 median_lot_sqft = int(round(float(artifact["median_lot"])))
 
 # One place for state. Living area and lot size are stored in sq ft only;
-# the number inputs just display them in the selected unit.
+# the number inputs just display them in the selected unit. The other inputs
+# use persist_state="session" so a trip to the notebook page keeps them in
+# step with the stored sizes.
 st.session_state.setdefault("use_sqm", False)
 st.session_state.setdefault("zip_code", default_preset.zip_code)
 st.session_state.setdefault("beds", default_preset.beds)
@@ -188,7 +190,7 @@ def predictor_section() -> None:
             with header_col:
                 st.subheader("Property details")
             with unit_col:
-                metric = st.toggle("Metric (m²)", key="use_sqm")
+                metric = st.toggle("Metric (m²)", key="use_sqm", persist_state="session")
 
             unit_label = "m²" if metric else "sq ft"
 
@@ -197,6 +199,7 @@ def predictor_section() -> None:
                 options=zip_options,
                 format_func=zip_label,
                 key="zip_code",
+                persist_state="session",
                 help=(
                     "Zip codes with at least 10 training listings are modeled individually; "
                     "all others map to the notebook's Rare category."
@@ -206,7 +209,12 @@ def predictor_section() -> None:
             beds_col, baths_col = st.columns(2)
             with beds_col:
                 beds = st.number_input(
-                    "Bedrooms", min_value=1, max_value=10, step=1, key="beds"
+                    "Bedrooms",
+                    min_value=1,
+                    max_value=10,
+                    step=1,
+                    key="beds",
+                    persist_state="session",
                 )
             with baths_col:
                 baths = st.number_input(
@@ -216,6 +224,7 @@ def predictor_section() -> None:
                     step=0.5,
                     format="%.1f",
                     key="baths",
+                    persist_state="session",
                 )
 
             # Session state already holds this run's checkbox value, so the lot
@@ -241,7 +250,11 @@ def predictor_section() -> None:
                     disabled=lot_unknown,
                     help="Showing the training median lot size." if lot_unknown else None,
                 )
-            st.checkbox("Lot size unknown (use training median)", key="lot_size_unknown")
+            st.checkbox(
+                "Lot size unknown (use training median)",
+                key="lot_size_unknown",
+                persist_state="session",
+            )
 
     size_sqft = int(state["size_sqft"])
     lot_sqft = None if lot_unknown else int(state["lot_sqft"])
